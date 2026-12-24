@@ -1,0 +1,246 @@
+# CLAUDE.md — FORGE
+
+Documento permanente de contexto e instruções para o Claude Code durante todo o desenvolvimento do FORGE.
+
+**Como usar este arquivo**
+- Este arquivo contém apenas decisões **aprovadas**. Propostas ainda não aprovadas ficam em `docs/PROPOSTA-TECNICA.md`.
+- Itens marcados **[PENDENTE]** não foram decididos. Não assuma valores: registre a decisão aqui antes de implementar.
+- Não documente funcionalidade como concluída antes de implementada.
+- Atualize este arquivo sempre que houver mudança importante de arquitetura, stack ou convenções.
+
+**Estado atual (2026-12-24):** **Etapa 0 (Fundação) concluída.** Projeto Next.js criado, dependências instaladas, tema escuro e identidade visual provisória aplicados, PWA preparada, suíte de testes configurada. Build, lint, typecheck, testes unitários/componentes (Vitest) e e2e (Playwright, mobile e desktop) passando. Git inicializado localmente (nenhum commit feito ainda). **Nenhuma regra de negócio implementada.** Próxima etapa (1 — Supabase e autenticação) aguarda aprovação.
+
+---
+
+## 1. Projeto
+
+FORGE é um aplicativo de acompanhamento de treinos com dois módulos principais: **musculação** e **corrida**, além de **histórico** e **estatísticas**.
+
+- Objetivos de produto e público-alvo: **[PENDENTE]**
+- Plataforma: aplicação web responsiva, mobile-first, com PWA preparada para instalação em smartphones.
+- Idioma da interface: português brasileiro (pt-BR).
+- Expansão comercial é prevista. O modelo de dados não deve assumir uso restrito a um único usuário ou a um único plano.
+
+## 2. Stack tecnológica
+
+Versões instaladas (resolvidas em 2026-12-24; Node 24.18.0, npm 11.16.0):
+
+| Área | Tecnologia | Versão |
+|---|---|---|
+| Framework | Next.js com App Router (Turbopack) | 16.5.3 |
+| UI | React / React DOM | 19.3.1 |
+| Linguagem | TypeScript com strict mode | 5.9.3 |
+| Estilização | Tailwind CSS | 4.3.3 |
+| Componentes | shadcn/ui (CLI) | 4.24.1 |
+| Primitivos do shadcn | `@base-ui/react` | 1.10.0 |
+| Banco, autenticação e storage futuro | Supabase | Etapa 1 |
+| Cliente Supabase para Next.js | `@supabase/ssr` | Etapa 1 |
+| Ambiente local e testes de RLS | Supabase CLI | Etapa 1 |
+| Estado global | Zustand | 5.1.1 |
+| Formulários | React Hook Form / `@hookform/resolvers` | 7.94.0 / 7.0.27 |
+| Validação | Zod | 4.6.7 |
+| Ícones | Lucide React | 1.96.0 |
+| Gráficos | Recharts | 3.11.3 |
+| Testes unitários/componentes | Vitest / React Testing Library | 5.1.2 / 16.3.3 |
+| Testes end-to-end | Playwright | 1.66.1 |
+| Hospedagem da aplicação | Vercel | Etapa 1 |
+
+Dependências auxiliares trazidas pelo shadcn/ui: `cn`, `class-variance-authority`, `tw-animate-css`, `next-themes`, `sonner` (toasts).
+
+**Regras de versão**
+- Usar versões estáveis e compatíveis entre si no momento da instalação.
+- Antes de escrever código Next.js, consultar a documentação incluída no pacote instalado em `node_modules/next/dist/docs/`. Não confiar em APIs de memória. O pacote traz `node_modules/next/AGENTS.md` avisando de breaking changes nesta versão.
+- `@types/node` foi fixado em `^24` (alinhado ao Node em uso), necessário para o peer do Vitest 5.
+
+## 3. Arquitetura e estrutura de pastas
+
+**Definido:** a estrutura completa está em `docs/PROPOSTA-TECNICA.md`, seção 3. A base da Etapa 0 já existe (`src/app`, `src/components/ui`, `src/components/shared`, `src/lib`). As pastas de domínio (`src/features/*`, `supabase/`) são criadas conforme cada etapa.
+
+- Código por domínio em `src/features/<domínio>`. Uma feature não importa internals de outra.
+- `src/components/ui/` recebe apenas código gerado pelo shadcn/ui.
+- Acesso ao Supabase fica em `features/*/queries.ts` (leitura) e `features/*/actions.ts` (escrita), nunca em componentes.
+- Motores de cronômetro e de unidades são funções puras, sem React.
+- A aplicação nunca importa a chave `service_role`.
+
+## 4. Nomenclatura e organização do código
+
+**[PENDENTE]** Convenções de nomes de arquivos, componentes, funções, tipos e colunas do banco.
+
+## 5. Convenções de TypeScript
+
+- `strict` ativado no `tsconfig.json`.
+- Não usar `test.skip`, `.only` ou testes vazios no código entregue.
+- Demais regras (uso de `any`, tipos gerados do Supabase, tratamento de `null`): **[PENDENTE]**.
+
+## 6. Componentes, serviços, hooks e estado
+
+**Definido**
+- Estado global com **Zustand**. Estado de sessão de treino e de cronômetros fica em stores Zustand, com persistência em `localStorage`.
+- Formulários com **React Hook Form** e validação com **Zod**.
+- Lógica de tempo (cronômetros, conversões, pace) fica em funções puras, testáveis sem interface.
+
+**[PENDENTE]** Regras de composição de componentes e de organização de hooks.
+
+## 7. Estilização e identidade visual
+
+**Definido**
+- Nome: **FORGE**.
+- Estilo esportivo, premium e minimalista. Interface limpa, com boa legibilidade e navegação intuitiva.
+- Tema escuro como padrão.
+- Fundo preto e grafite. Verde-limão como cor principal de destaque. Laranja como cor secundária.
+- Tailwind CSS v4, com tokens de cor definidos no CSS.
+
+**Pendente**
+- Valores hexadecimais da paleta
+- Validação de contraste WCAG AA, especialmente de texto laranja sobre grafite e verde-limão sobre preto
+- Tipografia
+- Logotipo e ícones do PWA
+
+## 8. Banco de dados e Supabase
+
+**Definido**
+- Supabase para banco de dados PostgreSQL e autenticação.
+- Todas as tabelas de usuário têm RLS habilitada. Não existe tabela sem RLS.
+- Dados de cada usuário são isolados por `user_id` e protegidos no banco, não apenas na interface.
+- Migrations versionadas em `supabase/migrations/`.
+- Ambiente local com Supabase CLI. Testes de RLS rodam contra esse ambiente.
+
+**Modelo de dados:** proposta revisada em `docs/PROPOSTA-TECNICA.md`, seção 4. Só será implementado após confirmação das decisões de modelo listadas lá. **Nenhuma migration foi criada.**
+
+**Pendente**
+- Ambiente remoto: um projeto Supabase só, ou um de staging separado da produção
+- Política de exclusão de conta (LGPD)
+
+## 9. Autenticação, segurança e isolamento de dados
+
+**Definido**
+- Autenticação com Supabase Auth, usando `@supabase/ssr` para sessão entre servidor e navegador.
+- Login e cadastro por e-mail e senha.
+- Recuperação de senha.
+- Estrutura preparada para múltiplos usuários.
+- Isolamento garantido por RLS no banco.
+- Chave `service_role` nunca aparece no código da aplicação.
+- Segredos ficam em variáveis de ambiente, fora do repositório. Nomes e valores por ambiente (local, preview, produção) são gerenciados na Vercel e no Supabase.
+
+**Pendente**
+- Política de senha (tamanho mínimo e requisitos)
+- Confirmação de e-mail obrigatória ou não
+- URLs de redirecionamento de recuperação, que dependem do domínio final na Vercel
+
+## 10. Validação, tratamento de erros e testes
+
+**Definido**
+- Validação de entrada com Zod v4, tanto no formulário quanto nas ações do servidor.
+- Testes unitários com Vitest.
+- Testes de componentes com React Testing Library.
+- Testes end-to-end com Playwright, em viewports mobile e desktop.
+- Testes de RLS contra o Supabase local, a cada migration.
+- Cada funcionalidade só é marcada como concluída quando seus testes passam.
+
+**Pendente**
+- Formato padronizado de erro
+- Metas de cobertura
+
+## 11. Regras dos módulos
+
+**Padrões de medidas (definido)**
+- Musculação: quilogramas (kg).
+- Corrida: quilômetros (km).
+- Ritmo: minutos por quilômetro (min/km), calculado e não armazenado.
+- Tempo: minutos e segundos. Armazenado em segundos no banco.
+
+**Musculação** — **[PENDENTE]**: regras de exercício, série e repetição, e grupos musculares. Modelo proposto em `docs/PROPOSTA-TECNICA.md`.
+
+**Corrida (definido)**
+- Primeira versão: registro manual de corridas e treinos intervalados.
+- Não implementar GPS nesta versão.
+- A estrutura deve permitir, no futuro, GPS, parciais e integração com serviços externos, sem alterar o núcleo do modelo.
+
+**Cronômetros de descanso e treinos intervalados (definido)**
+- A fonte da verdade é o horário de término (timestamp), não um contador em memória.
+- Reconciliação do estado após recarregamento da página e ao retornar ao aplicativo.
+- Alertas sonoros e vibração quando o dispositivo e o navegador suportarem.
+- Não há garantia de notificações em segundo plano em dispositivos sem suporte.
+
+**Biblioteca de exercícios (definido)**
+- Exercícios separados em **padrão do sistema** e **personalizados** do usuário.
+- Suporte a imagens demonstrativas.
+- Armazenamento de imagens projetado para migrar futuramente para Supabase Storage.
+- Não depender exclusivamente de URLs externas instáveis.
+
+**Histórico** — **[PENDENTE]**: edição, exclusão e filtros.
+
+**Estatísticas** — **[PENDENTE]**: métricas, períodos e local de cálculo.
+
+## 12. Comandos
+
+- Instalação: `npm install`
+- Desenvolvimento: `npm run dev`
+- Build de produção: `npm run build`
+- Servir o build: `npm run start`
+- Typecheck: `npm run typecheck`
+- Testes unitários e de componentes: `npm test` (watch: `npm run test:watch`)
+- Testes end-to-end: `npm run test:e2e` (requer `npx playwright install` uma vez)
+- Lint: `npm run lint`
+- Testes de RLS (Supabase local): **[PENDENTE]** — definido na Etapa 1
+
+## 13. Roadmap
+
+Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
+
+0. Fundação — **concluída (2026-12-24)**
+1. Supabase e autenticação — próxima (aguarda aprovação)
+2. Biblioteca de exercícios e imagens
+3. Fichas de treino
+4. Musculação e motor de cronômetros
+5. Corrida manual
+6. Treinos intervalados
+7. Histórico
+8. Estatísticas
+9. Acabamento PWA, produção na Vercel e revisão de acessibilidade
+
+## 14. Decisões e pendências
+
+**Decisões aprovadas**
+- Next.js com App Router, TypeScript strict, Tailwind CSS v4, shadcn/ui
+- Supabase para banco, autenticação e, futuramente, storage de imagens
+- `@supabase/ssr`, Supabase CLI, Zustand, React Hook Form com Zod, React Testing Library
+- Zod v4, Vitest, Playwright, Lucide React, Recharts
+- Vercel para a aplicação
+- Demais dependências em versões estáveis e compatíveis na instalação
+- Aplicação web responsiva, mobile-first, PWA preparada, interface em pt-BR, tema escuro padrão
+- Isolamento de dados por RLS, com chave `service_role` fora da aplicação
+- Medidas: kg, km, min/km, minutos e segundos
+- Identidade visual: fundo preto e grafite, verde-limão principal, laranja secundário
+- Corrida: registro manual e treinos intervalados; sem GPS nesta versão; estrutura preparada para expansão
+- Cronômetros baseados em timestamps, com reconciliação e alertas quando suportados
+- Biblioteca de exercícios com padrão e personalizados, com imagens e armazenamento preparado para Supabase Storage
+- Modelo de dados como base, sujeito à revisão de integridade, índices e RLS antes das migrations
+- Documentação em português
+
+**Decisões pendentes**
+1. Confirmação da estrutura de pastas e do modelo de dados revisado
+2. Docker Desktop, necessário para o Supabase CLI local no Windows
+3. Projeto Supabase único ou staging separado da produção
+4. Domínio e nome do projeto na Vercel
+5. Política de senha e confirmação de e-mail
+6. Exclusão de conta (LGPD): incluir na Etapa 1 ou depois
+7. Fonte dos exercícios padrão (lista, nomes em pt-BR, grupos musculares) e licença das imagens
+8. Formato e limite de tamanho das imagens
+9. Arquivamento de exercícios já usados no histórico, em vez de exclusão
+10. Parciais e GPS: apenas colunas de origem e identificação externa, ou tabelas reservadas agora
+11. Registro de parciais em treinos intervalados: só total na primeira versão, ou por segmento
+12. Arquivo de som para alertas e tratamento de áudio no iOS
+13. Paleta, tipografia e contraste
+14. Fuso horário (`America/Sao_Paulo`) e RPE (fora da primeira versão)
+15. Lint: ESLint do Next.js e se Prettier entra na stack
+16. Momento de migrar as imagens para Supabase Storage
+
+**Notas técnicas da Etapa 0**
+- Esta versão do shadcn/ui (estilo `base-nova`) usa `@base-ui/react` como primitivo, não Radix. Mantém a mesma API de componentes da stack aprovada; é só a dependência interna que muda.
+- Tema escuro é fixado pela classe `dark` no `<html>` (`layout.tsx`). O pacote `next-themes` está disponível para um futuro alternador de tema.
+- Paleta em `src/app/globals.css`: verde-limão como `--primary` e laranja como `--brand-accent` (classes `text-brand-accent`, `bg-brand-accent`). Valores oklch provisórios — **contraste WCAG AA ainda não validado** (pendência 13).
+- Ícones do PWA em `public/` são placeholders gerados (grafite + verde-limão), a trocar pelo logotipo.
+- Lint: ESLint do Next.js (flat config). Prettier não foi adicionado.
+
+**Funcionalidades:** nenhuma implementada.
