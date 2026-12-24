@@ -50,6 +50,14 @@ export default function InicioPage() {
           </CardContent>
         </Card>
       </section>
+
+      <Link
+        href="/historico"
+        className="flex items-center justify-between rounded-lg border bg-card px-4 py-3 text-sm font-medium"
+      >
+        Histórico
+        <span className="text-xs text-muted-foreground">treinos e corridas</span>
+      </Link>
     </div>
   );
 }

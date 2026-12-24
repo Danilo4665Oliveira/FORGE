@@ -133,6 +133,15 @@ export async function registrarSerie(
   return { ok: true };
 }
 
+export async function excluirSessao(sessionId: string): Promise<ActionResult> {
+  await getCurrentUser();
+  const supabase = await createClient();
+  const { error } = await supabase.from("strength_sessions").delete().eq("id", sessionId);
+  if (error) return { ok: false, message: "Não foi possível excluir o treino." };
+  revalidatePath("/historico");
+  return { ok: true };
+}
+
 export async function finalizarSessao(sessionId: string): Promise<ActionResult> {
   await getCurrentUser();
   const supabase = await createClient();
