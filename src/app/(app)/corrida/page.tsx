@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDateTimeBR, formatDuration, formatPace } from "@/lib/units";
@@ -23,6 +23,14 @@ export default function CorridaPage() {
           Nova
         </Link>
       </header>
+
+      <Link
+        href="/corrida/treinos"
+        className="flex items-center justify-between rounded-lg border bg-card px-3 py-3 text-sm font-medium"
+      >
+        Treinos intervalados
+        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
+      </Link>
 
       <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando…</p>}>
         <ListaCorridas />
