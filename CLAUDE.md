@@ -8,7 +8,12 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Não documente funcionalidade como concluída antes de implementada.
 - Atualize este arquivo sempre que houver mudança importante de arquitetura, stack ou convenções.
 
-**Estado atual (2026-12-24):** **Etapa 0 (Fundação) concluída.** Projeto Next.js criado, dependências instaladas, tema escuro e identidade visual provisória aplicados, PWA preparada, suíte de testes configurada. Build, lint, typecheck, testes unitários/componentes (Vitest) e e2e (Playwright, mobile e desktop) passando. Git inicializado localmente (nenhum commit feito ainda). **Nenhuma regra de negócio implementada.** Próxima etapa (1 — Supabase e autenticação) aguarda aprovação.
+**Estado atual (2026-12-24):** **Etapa 0 concluída. Etapa 1 (Supabase e autenticação) em andamento — código pronto, validação pendente.**
+
+- Etapa 0: projeto Next.js, tema escuro, identidade provisória, PWA preparada, suíte de testes. Commit `4dcf5f3`.
+- Etapa 1 (feito): clients Supabase (browser/server), `proxy.ts` com renovação de sessão e proteção de rotas, DAL, telas de login/cadastro/recuperar-senha/redefinir-senha com React Hook Form + Zod, Server Actions, migration `profiles` (trigger + RLS) e teste de RLS (pgTAP). Decisão "código local primeiro": sem as variáveis do Supabase o app roda com autenticação inativa.
+- Etapa 1 (conectado ao Supabase hospedado): projeto **FORGE** (`buwwviktgmktxmtrkmqh`, us-east-2, Postgres 17). `.env.local` com URL + publishable key. Migrations `init_profiles` e `harden_profiles_functions` **aplicadas** no banco; advisors de segurança **sem avisos**. Conexão viva verificada: o proxy consulta o Supabase real e `/inicio` sem sessão redireciona para `/login`. typecheck, lint, Vitest (11) e build passam.
+- Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Nada commitado nesta etapa ainda.
 
 ---
 
@@ -105,10 +110,13 @@ Dependências auxiliares trazidas pelo shadcn/ui: `cn`, `class-variance-authorit
 - Migrations versionadas em `supabase/migrations/`.
 - Ambiente local com Supabase CLI. Testes de RLS rodam contra esse ambiente.
 
-**Modelo de dados:** proposta revisada em `docs/PROPOSTA-TECNICA.md`, seção 4. Só será implementado após confirmação das decisões de modelo listadas lá. **Nenhuma migration foi criada.**
+**Modelo de dados:** proposta em `docs/PROPOSTA-TECNICA.md`, seção 4. Migrations em `supabase/migrations/` (nomes alinhados ao histórico do projeto): `20261224164826_init_profiles` e `20261224164919_harden_profiles_functions`. **Aplicadas no projeto hospedado** via conector Supabase; advisors de segurança sem avisos. Config em `supabase/config.jsonc` (confirmação de e-mail ON, senha mínima 8).
+
+Aplicar novas mudanças de schema: pelo conector Supabase, ou `npx supabase link` + `npx supabase db push` (remoto). Testes de RLS com `npx supabase test db` (requer Docker).
 
 **Pendente**
-- Ambiente remoto: um projeto Supabase só, ou um de staging separado da produção
+- Rodar os testes de RLS (requer Docker) — políticas já estão ativas no banco
+- Ambiente remoto: hoje um projeto só; avaliar staging separado da produção
 - Política de exclusão de conta (LGPD)
 
 ## 9. Autenticação, segurança e isolamento de dados
@@ -122,10 +130,11 @@ Dependências auxiliares trazidas pelo shadcn/ui: `cn`, `class-variance-authorit
 - Chave `service_role` nunca aparece no código da aplicação.
 - Segredos ficam em variáveis de ambiente, fora do repositório. Nomes e valores por ambiente (local, preview, produção) são gerenciados na Vercel e no Supabase.
 
+**Decidido na Etapa 1:** confirmação de e-mail obrigatória; senha com mínimo de 8 caracteres (ambos em `supabase/config.jsonc`). Código em `src/features/auth` (schemas Zod, Server Actions, telas) e `src/lib/supabase` (clients, proxy) e `src/lib/auth/dal.ts`.
+
 **Pendente**
-- Política de senha (tamanho mínimo e requisitos)
-- Confirmação de e-mail obrigatória ou não
-- URLs de redirecionamento de recuperação, que dependem do domínio final na Vercel
+- URLs de redirecionamento (recuperação de senha e confirmação) dependem do domínio final na Vercel; hoje usam `NEXT_PUBLIC_SITE_URL`
+- Requisitos extras de senha (maiúsculas, símbolos), se desejado
 
 ## 10. Validação, tratamento de erros e testes
 
@@ -182,14 +191,16 @@ Dependências auxiliares trazidas pelo shadcn/ui: `cn`, `class-variance-authorit
 - Testes unitários e de componentes: `npm test` (watch: `npm run test:watch`)
 - Testes end-to-end: `npm run test:e2e` (requer `npx playwright install` uma vez)
 - Lint: `npm run lint`
-- Testes de RLS (Supabase local): **[PENDENTE]** — definido na Etapa 1
+- Supabase local: `npx supabase start` / `npx supabase stop` (requer Docker)
+- Aplicar migrations (remoto): `npx supabase db push` (após `npx supabase link`)
+- Testes de RLS: `npx supabase test db` (requer Supabase local)
 
 ## 13. Roadmap
 
 Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
 
 0. Fundação — **concluída (2026-12-24)**
-1. Supabase e autenticação — próxima (aguarda aprovação)
+1. Supabase e autenticação — **em andamento**: código pronto e compilando; falta criar o projeto Supabase, aplicar a migration e validar (RLS e fluxos)
 2. Biblioteca de exercícios e imagens
 3. Fichas de treino
 4. Musculação e motor de cronômetros

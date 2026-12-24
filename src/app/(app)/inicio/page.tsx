@@ -1,0 +1,54 @@
+import { Suspense } from "react";
+import type { Metadata } from "next";
+import { Dumbbell, Footprints } from "lucide-react";
+import { getCurrentUser } from "@/lib/auth/dal";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+export const metadata: Metadata = { title: "Início" };
+
+export default function InicioPage() {
+  return (
+    <div className="grid gap-6">
+      {/* Leitura de sessão em tempo de requisição: fica atrás de <Suspense>
+          por causa do Cache Components. */}
+      <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando…</p>}>
+        <Saudacao />
+      </Suspense>
+
+      <section className="grid gap-4" aria-label="Módulos">
+        <Card>
+          <CardHeader className="flex-row items-center gap-3 space-y-0">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-primary/15 text-primary">
+              <Dumbbell className="size-5" aria-hidden />
+            </span>
+            <CardTitle className="text-base">Musculação</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">Em breve.</CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="flex-row items-center gap-3 space-y-0">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-brand-accent/15 text-brand-accent">
+              <Footprints className="size-5" aria-hidden />
+            </span>
+            <CardTitle className="text-base">Corrida</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-muted-foreground">Em breve.</CardContent>
+        </Card>
+      </section>
+    </div>
+  );
+}
+
+async function Saudacao() {
+  const user = await getCurrentUser();
+  const nome =
+    (user.user_metadata?.display_name as string | undefined)?.trim() ||
+    user.email ||
+    "atleta";
+  return (
+    <header className="grid gap-1">
+      <h1 className="text-xl font-semibold">Olá, {nome}</h1>
+      <p className="text-sm text-muted-foreground">Pronto para treinar?</p>
+    </header>
+  );
+}

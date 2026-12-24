@@ -1,5 +1,8 @@
+import Link from "next/link";
 import { Dumbbell, Footprints } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { AppLogo } from "@/components/shared/app-logo";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 // Página inicial da Etapa 0 (Fundação). Sem regra de negócio:
@@ -14,6 +17,15 @@ export default function Home() {
           Acompanhamento de treinos de musculação e corrida.
         </p>
       </header>
+
+      <div className="grid gap-3">
+        <Link href="/cadastro" className={cn(buttonVariants(), "w-full")}>
+          Criar conta
+        </Link>
+        <Link href="/login" className={cn(buttonVariants({ variant: "outline" }), "w-full")}>
+          Entrar
+        </Link>
+      </div>
 
       <section className="grid gap-4" aria-label="Módulos">
         <Card>
