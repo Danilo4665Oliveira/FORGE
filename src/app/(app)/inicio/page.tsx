@@ -25,6 +25,9 @@ export default function InicioPage() {
             <CardTitle className="text-base">Musculação</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-1 text-sm">
+            <Link href="/musculacao" className="text-primary underline underline-offset-4">
+              Iniciar treino
+            </Link>
             <Link href="/fichas" className="text-primary underline underline-offset-4">
               Minhas fichas
             </Link>
