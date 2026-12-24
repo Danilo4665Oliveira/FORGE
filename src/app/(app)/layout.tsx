@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { AppLogo } from "@/components/shared/app-logo";
 import { SignOutButton } from "@/features/auth/components/sign-out-button";
 
@@ -14,7 +15,16 @@ export default function AppLayout({
           <Link href="/inicio" aria-label="Início">
             <AppLogo className="text-xl" />
           </Link>
-          <SignOutButton />
+          <div className="flex items-center gap-1">
+            <Link
+              href="/configuracoes"
+              aria-label="Configurações"
+              className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+            >
+              <Settings className="size-4" aria-hidden />
+            </Link>
+            <SignOutButton />
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-md flex-1 px-5 py-6">{children}</main>

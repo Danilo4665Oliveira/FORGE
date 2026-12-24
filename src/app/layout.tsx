@@ -20,6 +20,10 @@ export const metadata: Metadata = {
   },
   description: "Acompanhamento de treinos de musculação e corrida.",
   applicationName: "FORGE",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/apple-icon.png",
+  },
   appleWebApp: {
     capable: true,
     title: "FORGE",
