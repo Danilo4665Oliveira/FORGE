@@ -15,7 +15,7 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Etapa 1 (conectado ao Supabase hospedado): projeto **FORGE** (`buwwviktgmktxmtrkmqh`, us-east-2, Postgres 17). `.env.local` com URL + publishable key. Migrations `init_profiles` e `harden_profiles_functions` **aplicadas** no banco; advisors de segurança **sem avisos**. Conexão viva verificada: o proxy consulta o Supabase real e `/inicio` sem sessão redireciona para `/login`. typecheck, lint, Vitest (11) e build passam.
 - Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Commit `99369d7`.
 - Etapa 2 (biblioteca de exercícios): migrations aplicadas e verificadas (16 exercícios do sistema, RLS confere). Feature `exercises`, páginas `/exercicios` e `/exercicios/novo`. Commit `c6d42d4`.
-- Etapa 3 (fichas de treino — código pronto): migration `workout_plans` (tabelas workout_plans e workout_plan_exercises, FK composta por usuário, trigger de visibilidade do exercício, RLS) escrita; feature `plans` (schemas, queries, actions), páginas `/fichas`, `/fichas/nova`, `/fichas/[id]` (editar, adicionar/remover exercícios, excluir). typecheck, lint, Vitest (25) e build passam; `/fichas` protegida pelo proxy. **Migration NÃO aplicada** (auto mode bloqueou) — tabelas ainda não existem no banco. Não commitado.
+- Etapa 3 (fichas de treino): migration `workout_plans` (tabelas workout_plans e workout_plan_exercises, FK composta por usuário, trigger de visibilidade, RLS) **aplicada e verificada** no banco (grants automáticos, advisors sem avisos, RLS/integridade conferidas). Feature `plans` e páginas `/fichas`, `/fichas/nova`, `/fichas/[id]`. typecheck, lint, Vitest (25) e build passam; `/fichas` protegida. Commit `5daac3f`.
 
 ---
 
@@ -206,8 +206,8 @@ Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
 0. Fundação — **concluída (2026-12-24)**
 1. Supabase e autenticação — conectado e verificado (commit `99369d7`); falta validação de RLS com Docker
 2. Biblioteca de exercícios — aplicada e verificada (commit `c6d42d4`)
-3. Fichas de treino — **em andamento**: código pronto e compilando; migration escrita mas **não aplicada** (auto mode bloqueou)
-4. Musculação e motor de cronômetros
+3. Fichas de treino — aplicada e verificada (commit `5daac3f`)
+4. Musculação e motor de cronômetros — próxima
 5. Corrida manual
 6. Treinos intervalados
 7. Histórico
