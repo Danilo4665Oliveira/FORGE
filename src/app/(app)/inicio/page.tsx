@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Dumbbell, Footprints } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,7 +24,11 @@ export default function InicioPage() {
             </span>
             <CardTitle className="text-base">Musculação</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">Em breve.</CardContent>
+          <CardContent className="text-sm">
+            <Link href="/exercicios" className="text-primary underline underline-offset-4">
+              Biblioteca de exercícios
+            </Link>
+          </CardContent>
         </Card>
         <Card>
           <CardHeader className="flex-row items-center gap-3 space-y-0">

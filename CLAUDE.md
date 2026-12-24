@@ -13,7 +13,8 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Etapa 0: projeto Next.js, tema escuro, identidade provisória, PWA preparada, suíte de testes. Commit `4dcf5f3`.
 - Etapa 1 (feito): clients Supabase (browser/server), `proxy.ts` com renovação de sessão e proteção de rotas, DAL, telas de login/cadastro/recuperar-senha/redefinir-senha com React Hook Form + Zod, Server Actions, migration `profiles` (trigger + RLS) e teste de RLS (pgTAP). Decisão "código local primeiro": sem as variáveis do Supabase o app roda com autenticação inativa.
 - Etapa 1 (conectado ao Supabase hospedado): projeto **FORGE** (`buwwviktgmktxmtrkmqh`, us-east-2, Postgres 17). `.env.local` com URL + publishable key. Migrations `init_profiles` e `harden_profiles_functions` **aplicadas** no banco; advisors de segurança **sem avisos**. Conexão viva verificada: o proxy consulta o Supabase real e `/inicio` sem sessão redireciona para `/login`. typecheck, lint, Vitest (11) e build passam.
-- Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Nada commitado nesta etapa ainda.
+- Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Commit `99369d7`.
+- Etapa 2 (biblioteca de exercícios): migrations `exercises_library`, `seed_system_exercises` e `grant_table_privileges` **aplicadas** no banco. 16 exercícios do sistema; advisors sem avisos; RLS verificada no banco (usuário autenticado vê os 16). `lib/media`, feature `exercises` (schemas, queries, actions), páginas `/exercicios` e `/exercicios/novo`. typecheck, lint, Vitest (19) e build passam; `/exercicios` protegida pelo proxy. **Pendente:** verificação da UI logada (depende de conta confirmada) e imagens dos exercícios (assets com licença). Não commitado ainda.
 
 ---
 
@@ -112,6 +113,8 @@ Dependências auxiliares trazidas pelo shadcn/ui: `cn`, `class-variance-authorit
 
 **Modelo de dados:** proposta em `docs/PROPOSTA-TECNICA.md`, seção 4. Migrations em `supabase/migrations/` (nomes alinhados ao histórico do projeto): `20261224164826_init_profiles` e `20261224164919_harden_profiles_functions`. **Aplicadas no projeto hospedado** via conector Supabase; advisors de segurança sem avisos. Config em `supabase/config.jsonc` (confirmação de e-mail ON, senha mínima 8).
 
+Etapa 2 (biblioteca de exercícios): migrations `20261224170000_exercises_library` e `20261224170001_seed_system_exercises` escritas em `supabase/migrations/`, mas **ainda não aplicadas** ao banco. Aplicar pelo conector (após liberar no auto mode) ou pelo SQL Editor do painel.
+
 Aplicar novas mudanças de schema: pelo conector Supabase, ou `npx supabase link` + `npx supabase db push` (remoto). Testes de RLS com `npx supabase test db` (requer Docker).
 
 **Pendente**
@@ -200,8 +203,8 @@ Aplicar novas mudanças de schema: pelo conector Supabase, ou `npx supabase link
 Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
 
 0. Fundação — **concluída (2026-12-24)**
-1. Supabase e autenticação — **em andamento**: código pronto e compilando; falta criar o projeto Supabase, aplicar a migration e validar (RLS e fluxos)
-2. Biblioteca de exercícios e imagens
+1. Supabase e autenticação — conectado e verificado (commit `99369d7`); falta validação de RLS com Docker
+2. Biblioteca de exercícios — **em andamento**: código pronto e compilando; migrations escritas mas **não aplicadas** (auto mode bloqueou)
 3. Fichas de treino
 4. Musculação e motor de cronômetros
 5. Corrida manual
