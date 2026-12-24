@@ -8,6 +8,8 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Não documente funcionalidade como concluída antes de implementada.
 - Atualize este arquivo sempre que houver mudança importante de arquitetura, stack ou convenções.
 
+**Verificação de ponta a ponta (2026-12-24, conta real):** cadastro → login → sessão → biblioteca (16 do sistema) → criar exercício pessoal → criar ficha → adicionar exercício → iniciar treino a partir da ficha → registrar série → **cronômetro de descanso dispara e conta regressivo**. Dois achados: (1) **bug corrigido** — campos de texto opcionais vazios chegavam como `null` no FormData e o `.optional().or(z.literal(""))` não aceitava `null`; trocado por `.nullish()` em todos os schemas (quebrava qualquer form com opcional vazio). (2) `cacheComponents` desligado — disparava erro de `Date.now()` no `auth.getUser()` do Supabase; o app é todo dinâmico e não precisa dele. (3) **Confirmação de e-mail está OFF no projeto hospedado** (o `enable_confirmations=true` do `config.jsonc` só vale local; o hospedado precisa de ajuste no painel ou `supabase config push`) — login funcionou sem confirmar.
+
 **Estado atual (2026-12-24):** **Etapa 0 concluída. Etapa 1 (Supabase e autenticação) em andamento — código pronto, validação pendente.**
 
 - Etapa 0: projeto Next.js, tema escuro, identidade provisória, PWA preparada, suíte de testes. Commit `4dcf5f3`.

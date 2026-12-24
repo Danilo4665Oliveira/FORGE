@@ -6,7 +6,7 @@ export const planFormSchema = z.object({
     .trim()
     .min(1, "Informe o nome da ficha.")
     .max(120, "O nome deve ter no máximo 120 caracteres."),
-  notes: z.string().trim().max(1000).optional().or(z.literal("")),
+  notes: z.string().trim().max(1000).nullish(),
 });
 
 export const addExerciseSchema = z

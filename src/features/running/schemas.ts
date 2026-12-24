@@ -9,7 +9,7 @@ export const runFormSchema = z
     durationMin: z.coerce.number().int().min(0).max(1440),
     durationSec: z.coerce.number().int().min(0).max(59),
     startedAt: z.string().min(1, "Informe a data e hora."),
-    notes: z.string().trim().max(1000).optional().or(z.literal("")),
+    notes: z.string().trim().max(1000).nullish(),
   })
   .refine((d) => d.durationMin * 60 + d.durationSec > 0, {
     message: "Informe a duração.",

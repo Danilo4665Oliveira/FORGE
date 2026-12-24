@@ -21,12 +21,7 @@ export const loginSchema = z.object({
 
 export const cadastroSchema = z
   .object({
-    nome: z
-      .string()
-      .trim()
-      .max(80, "O nome deve ter no máximo 80 caracteres.")
-      .optional()
-      .or(z.literal("")),
+    nome: z.string().trim().max(80, "O nome deve ter no máximo 80 caracteres.").nullish(),
     email,
     senha,
     confirmarSenha: z.string(),

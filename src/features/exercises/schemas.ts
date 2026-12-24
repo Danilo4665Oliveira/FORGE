@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { MUSCLE_GROUPS } from "@/types/exercise";
 
-const opcional = (max: number) =>
-  z.string().trim().max(max).optional().or(z.literal(""));
+// Campos de texto opcionais: ao vir vazio, o FormData omite a chave e o
+// servidor recebe `null` — por isso aceitamos null/undefined/"" (nullish).
+const opcional = (max: number) => z.string().trim().max(max).nullish();
 
 export const exerciseFormSchema = z.object({
   nome: z
