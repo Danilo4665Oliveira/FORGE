@@ -43,7 +43,11 @@ export default function InicioPage() {
             </span>
             <CardTitle className="text-base">Corrida</CardTitle>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">Em breve.</CardContent>
+          <CardContent className="text-sm">
+            <Link href="/corrida" className="text-brand-accent underline underline-offset-4">
+              Minhas corridas
+            </Link>
+          </CardContent>
         </Card>
       </section>
     </div>

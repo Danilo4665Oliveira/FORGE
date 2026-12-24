@@ -21,6 +21,19 @@ export function formatWeight(kg: number | null): string {
   return `${Number.isInteger(kg) ? kg : kg.toFixed(1)} kg`;
 }
 
+// Data e hora em pt-BR, no fuso America/Sao_Paulo (decisão do projeto).
+// Fuso fixo garante render consistente no servidor (evita divergência).
+export function formatDateTimeBR(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 // Ritmo de corrida em min/km, a partir de distância (km) e tempo (s).
 // Será usado no módulo de corrida.
 export function formatPace(distanceKm: number, durationSeconds: number): string {

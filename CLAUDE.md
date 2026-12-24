@@ -16,6 +16,7 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Commit `99369d7`.
 - Etapa 2 (biblioteca de exercícios): migrations aplicadas e verificadas (16 exercícios do sistema, RLS confere). Feature `exercises`, páginas `/exercicios` e `/exercicios/novo`. Commit `c6d42d4`.
 - Etapa 3 (fichas de treino): migration aplicada e verificada; feature `plans` e páginas de fichas. Commit `5daac3f`.
+- Etapa 5 (corrida manual — código pronto): migration `running_activities` (campos reservados `running_workout_id`/`external_*` para GPS/intervalados/integrações; `source` manual|interval; RLS) escrita; feature `running` (schemas, queries, actions), páginas `/corrida` e `/corrida/nova`, `lib/units.formatDateTimeBR` (fuso America/Sao_Paulo). typecheck, lint, Vitest (44) e build passam. Migration **aplicada e verificada** no banco (advisors sem avisos; corrida registrada, check de intervalado e pace conferidos).
 - Etapa 4 (musculação e cronômetros — código pronto): **motor de timers** em funções puras (`src/features/timers/engine.ts`, baseado em timestamps, reconciliável) com testes de relógio controlado, e store Zustand do descanso (persistência em localStorage, reconciliação). Migration `strength_sessions` (strength_sessions, session_exercises, sets; FK compostas, `on delete set null (plan_id)`, índice único de sessão ativa, trigger de visibilidade, RLS) escrita. Feature `sessions` (schemas, queries, actions: iniciar, registrar série com descanso real, adicionar exercício, finalizar) e páginas `/musculacao` e `/musculacao/sessao/[id]` com `RestTimer`. `lib/units` (kg, mm:ss, pace). typecheck, lint, Vitest (40) e build passam. Migration **aplicada e verificada** no banco (grants automáticos, advisors sem avisos; conferido: sessão ativa única, trigger de visibilidade, FKs compostas e registro de séries).
 
 ---
@@ -209,6 +210,7 @@ Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
 2. Biblioteca de exercícios — aplicada e verificada (commit `c6d42d4`)
 3. Fichas de treino — aplicada e verificada (commit `5daac3f`)
 4. Musculação e motor de cronômetros — aplicada e verificada
+5. Corrida manual — aplicada e verificada
 5. Corrida manual
 6. Treinos intervalados
 7. Histórico
