@@ -16,6 +16,7 @@ Documento permanente de contexto e instruções para o Claude Code durante todo 
 - Etapa 1 (**ainda pendente**): teste de RLS automatizado (`supabase test db`) exige Docker; cadastro completo exige clicar no link de confirmação de e-mail (manual); falta adicionar as Redirect URLs no painel do Supabase para recuperação/confirmação. Commit `99369d7`.
 - Etapa 2 (biblioteca de exercícios): migrations aplicadas e verificadas (16 exercícios do sistema, RLS confere). Feature `exercises`, páginas `/exercicios` e `/exercicios/novo`. Commit `c6d42d4`.
 - Etapa 3 (fichas de treino): migration aplicada e verificada; feature `plans` e páginas de fichas. Commit `5daac3f`.
+- Etapa 8 (estatísticas): cálculos em funções puras (`src/features/stats/compute.ts`: volume = carga×reps, agregação por mês no fuso America/Sao_Paulo) com testes; query `getStats` (totais + séries por mês) e página `/estatisticas` com cartões e gráficos de barras (Recharts) de volume de musculação e distância de corrida por mês. Sem migration. typecheck, lint, Vitest (56) e build passam.
 - Etapa 7 (histórico): feature `history` (query unificada de sessões finalizadas + corridas, ordem cronológica) e página `/historico` com filtro (tudo/musculação/corrida) e exclusão com confirmação; musculação linka para a sessão (somente leitura). Sem migration (leitura/exclusão sobre tabelas existentes). typecheck, lint, Vitest (52) e build passam.
 - Etapa 6 (treinos intervalados — código pronto): **sequenciador de intervalados** em funções puras (`src/features/timers/interval.ts`) que avança vários segmentos de uma vez na reconciliação, com testes. Migration `running_workouts` (running_workouts, running_workout_segments com check tempo-ou-distância, RLS; + FK `ra_workout_fk` em running_activities) escrita. Feature `workouts` (schemas, queries, actions) e páginas `/corrida/treinos`, `/novo`, `/[id]` (editar segmentos) e `/[id]/executar` (IntervalRunner, que salva uma corrida source=interval). typecheck, lint, Vitest (52) e build passam. Migration **aplicada e verificada** no banco (advisors sem avisos; treino/segmento, check tempo-ou-distância e corrida intervalada via FK conferidos).
 - Etapa 5 (corrida manual — código pronto): migration `running_activities` (campos reservados `running_workout_id`/`external_*` para GPS/intervalados/integrações; `source` manual|interval; RLS) escrita; feature `running` (schemas, queries, actions), páginas `/corrida` e `/corrida/nova`, `lib/units.formatDateTimeBR` (fuso America/Sao_Paulo). typecheck, lint, Vitest (44) e build passam. Migration **aplicada e verificada** no banco (advisors sem avisos; corrida registrada, check de intervalado e pace conferidos).
@@ -215,6 +216,7 @@ Detalhado em `docs/PROPOSTA-TECNICA.md`, seção 9.
 5. Corrida manual — aplicada e verificada
 6. Treinos intervalados — aplicada e verificada
 7. Histórico — código pronto e verificado (sem migration)
+8. Estatísticas — código pronto e verificado (sem migration)
 5. Corrida manual
 6. Treinos intervalados
 7. Histórico
