@@ -78,7 +78,7 @@ export function RestTimer() {
   const finished = timer.status === "finished";
 
   return (
-    <div className="sticky bottom-0 z-20 -mx-5 border-t border-border bg-background/95 px-5 py-3 backdrop-blur">
+    <div className="sticky bottom-[calc(--spacing(16)+1px+env(safe-area-inset-bottom))] z-20 -mx-5 border-t border-border bg-background/95 px-5 py-3 backdrop-blur md:bottom-0">
       <div className="mx-auto flex max-w-md items-center justify-between gap-3">
         {finished ? (
           <>
