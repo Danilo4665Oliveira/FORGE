@@ -1,186 +1,203 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipForward } from "lucide-react";
+import { useState, useTransition } from "react";
+import { Pause, Play, SkipForward, Square, Vibrate, Volume2, VolumeX } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatDuration, formatMs } from "@/lib/units";
 import * as interval from "@/features/timers/interval";
-import { SEGMENT_KIND_LABEL, type RunningWorkoutSegment } from "@/types/workout";
+import { formatDuration, formatMs, formatPace } from "@/lib/units";
+import { cn } from "@/lib/utils";
+import type { RunningWorkoutSegment, SegmentKind } from "@/types/workout";
 import { salvarCorridaIntervalada } from "../actions";
+import { useGuidedInterval } from "./use-guided-interval";
 
-type View = {
-  index: number;
-  status: interval.IntervalRun["status"];
-  remaining: number;
-  elapsed: number;
-};
+const phases = {
+  trabalho: { label: "Correr", panel: "border-brand/40 bg-brand/10 text-brand", bar: "bg-brand" },
+  recuperacao: { label: "Andar / Recuperar", panel: "border-brand-accent/40 bg-brand-accent/10 text-brand-accent", bar: "bg-brand-accent" },
+  aquecimento: { label: "Aquecimento", panel: "border-border bg-muted text-foreground", bar: "bg-foreground" },
+  desaquecimento: { label: "Desaquecimento", panel: "border-border bg-muted text-foreground", bar: "bg-foreground" },
+} satisfies Record<SegmentKind, { label: string; panel: string; bar: string }>;
 
-function alerta() {
-  if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
-    navigator.vibrate(150);
-  }
+function ProgressBar({ label, fraction, color }: { label: string; fraction: number; color: string }) {
+  const percent = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
+  return (
+    <div className="grid gap-1">
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div role="progressbar" aria-label={label} aria-valuenow={percent} className="h-2 overflow-hidden rounded-full bg-foreground/15">
+        <div className={cn("h-full rounded-full", color)} style={{ width: `${percent}%` }} />
+      </div>
+    </div>
+  );
+}
+
+function segmentLength(segment: RunningWorkoutSegment) {
+  return segment.duration_seconds == null
+    ? `${segment.distance_km?.toLocaleString("pt-BR")} km`
+    : formatDuration(segment.duration_seconds);
 }
 
 export function IntervalRunner({
   workoutId,
+  workoutName = "Treino intervalado",
+  targetDistanceKm,
   segments,
 }: {
   workoutId: string;
+  workoutName?: string;
+  targetDistanceKm?: number | null;
   segments: RunningWorkoutSegment[];
 }) {
-  const engineSegments = segments.map((s) => ({ durationSeconds: s.duration_seconds }));
-  const plannedDistance = segments.reduce((acc, s) => acc + (s.distance_km ?? 0), 0);
+  const timer = useGuidedInterval(workoutId, segments);
+  const { ready, run, now, engineSegments } = timer;
+  const manualSegments = segments.some((s) => s.duration_seconds == null);
+  const plannedDistance = targetDistanceKm ?? segments.reduce((sum, s) => sum + (s.distance_km ?? 0), 0);
+  const defaultDistance = plannedDistance > 0 ? String(Number(plannedDistance.toFixed(3))) : "";
+  const [distance, setDistance] = useState(defaultDistance);
+  const [saving, startSaving] = useTransition();
+  const total = interval.totalDurationSeconds(engineSegments);
 
-  const runRef = useRef<interval.IntervalRun | null>(null);
-  const [view, setView] = useState<View | null>(null);
-  const [distancia, setDistancia] = useState(plannedDistance > 0 ? String(plannedDistance) : "");
-  const [salvando, setSalvando] = useState(false);
-  const ultimoIndice = useRef(0);
+  if (segments.length === 0) return <p className="text-sm text-muted-foreground">Este treino não tem segmentos.</p>;
+  if (!ready) return <p className="text-sm text-muted-foreground">Carregando treino…</p>;
 
-  function derive(run: interval.IntervalRun, now: number): View {
-    return {
-      index: run.index,
-      status: run.status,
-      remaining: interval.remainingMs(run, now),
-      elapsed: interval.elapsedSeconds(run, now),
-    };
-  }
-
-  // Inicia a execução ao montar.
-  useEffect(() => {
-    const now = Date.now();
-    runRef.current = interval.startRun(engineSegments, now);
-    setView(derive(runRef.current, now));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Tique + reconciliação (avança vários segmentos de uma vez ao voltar).
-  useEffect(() => {
-    const tick = () => {
-      if (!runRef.current) return;
-      const now = Date.now();
-      runRef.current = interval.reconcile(runRef.current, engineSegments, now);
-      const v = derive(runRef.current, now);
-      // alerta ao trocar de segmento
-      if (v.index !== ultimoIndice.current) {
-        ultimoIndice.current = v.index;
-        alerta();
-      }
-      setView(v);
-    };
-    const id = window.setInterval(tick, 250);
-    document.addEventListener("visibilitychange", tick);
-    window.addEventListener("focus", tick);
-    window.addEventListener("pageshow", tick);
-    return () => {
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", tick);
-      window.removeEventListener("focus", tick);
-      window.removeEventListener("pageshow", tick);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function aplicar(fn: (run: interval.IntervalRun, now: number) => interval.IntervalRun) {
-    if (!runRef.current) return;
-    const now = Date.now();
-    runRef.current = fn(runRef.current, now);
-    setView(derive(runRef.current, now));
-  }
-
-  if (!view) return null;
-
-  const finalizado = view.status === "finished";
-  const seg = segments[view.index];
-
-  if (finalizado) {
+  if (run?.status === "finished") {
+    const elapsed = interval.elapsedSeconds(run, now);
+    const km = Number(distance);
+    const validDistance = Number.isFinite(km) && km > 0;
     return (
-      <div className="grid gap-4 rounded-lg border bg-card p-4">
-        <p className="text-sm font-medium text-primary">Treino concluído!</p>
-        <p className="text-sm text-muted-foreground">
-          Duração: {formatDuration(view.elapsed)}
-        </p>
-        <div className="grid gap-2">
-          <Label htmlFor="distancia">Distância total (km)</Label>
-          <Input
-            id="distancia"
-            type="number"
-            inputMode="decimal"
-            step="0.01"
-            value={distancia}
-            onChange={(e) => setDistancia(e.target.value)}
-          />
+      <section className="grid gap-4 rounded-xl border bg-card p-5">
+        <div>
+          <p className="text-sm font-medium text-brand">Treino concluído!</p>
+          <h1 className="text-xl font-semibold">{workoutName}</h1>
         </div>
-        <Button
-          type="button"
-          disabled={salvando}
-          onClick={() => {
-            const dist = Number(distancia);
-            if (!(dist > 0)) {
+        <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted p-3">
+          <div>
+            <dt className="text-sm text-muted-foreground">Duração total</dt>
+            <dd className="font-mono text-xl font-semibold tabular-nums">{formatDuration(elapsed)}</dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Ritmo médio</dt>
+            <dd className="font-mono text-xl font-semibold tabular-nums">{validDistance ? formatPace(km, elapsed) : "—"}</dd>
+          </div>
+        </dl>
+        <form
+          className="grid gap-3"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (!validDistance) {
               toast.error("Informe a distância total.");
               return;
             }
-            setSalvando(true);
-            void salvarCorridaIntervalada(workoutId, dist, view.elapsed).then((res) => {
-              if (res && !res.ok) {
-                toast.error(res.message);
-                setSalvando(false);
-              }
+            startSaving(async () => {
+              const result = await salvarCorridaIntervalada(workoutId, km, elapsed);
+              if (result && !result.ok) toast.error(result.message);
             });
           }}
         >
-          {salvando ? "Salvando…" : "Salvar como corrida"}
-        </Button>
-      </div>
+          <div className="grid gap-2">
+            <Label htmlFor="distancia">Distância total (km)</Label>
+            <Input id="distancia" type="number" inputMode="decimal" min="0.001" step="any" value={distance} onChange={(event) => setDistance(event.target.value)} />
+            {plannedDistance > 0 && (
+              <p className="text-xs text-muted-foreground">Ajuste a distância prevista para a que você realmente percorreu.</p>
+            )}
+          </div>
+          {elapsed === 0 && <p className="text-sm text-muted-foreground">O treino precisa durar pelo menos um segundo para ser salvo.</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={saving || elapsed === 0}>{saving ? "Salvando…" : "Salvar como corrida"}</Button>
+            <Button type="button" variant="outline" disabled={saving} onClick={() => { setDistance(defaultDistance); timer.reset(); }}>
+              Voltar ao início
+            </Button>
+          </div>
+        </form>
+      </section>
     );
   }
 
-  const porTempo = seg?.duration_seconds != null;
+  const segment = run ? segments[run.index] : null;
+  const next = run ? segments[run.index + 1] : null;
+  const phase = segment ? phases[segment.kind] : null;
+  const paused = run?.status === "paused";
+  const remaining = run ? interval.remainingMs(run, now) : 0;
+  const totalRemaining = run ? interval.remainingTotalMs(run, engineSegments, now) : 0;
+  const segmentMs = (segment?.duration_seconds ?? 0) * 1000;
+  const segmentProgress = segmentMs > 0 ? 1 - remaining / segmentMs : 0;
+  const overallProgress = run
+    ? manualSegments
+      ? (run.index + segmentProgress) / segments.length
+      : 1 - totalRemaining / (total * 1000)
+    : 0;
 
   return (
-    <div className="grid gap-5">
-      <div className="grid gap-2 rounded-lg border bg-card p-5 text-center">
-        <p className="text-xs uppercase tracking-widest text-muted-foreground">
-          {seg ? SEGMENT_KIND_LABEL[seg.kind] : "—"} · {view.index + 1}/{segments.length}
-        </p>
-        {porTempo ? (
-          <span className="font-mono text-5xl font-bold tabular-nums">
-            {formatMs(view.remaining)}
-          </span>
-        ) : (
-          <span className="text-lg font-medium">
-            {seg?.distance_km} km · conclua e toque em Próximo
-          </span>
-        )}
-        <p className="text-xs text-muted-foreground">Total: {formatDuration(view.elapsed)}</p>
-      </div>
+    <section className="grid gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold">{workoutName}</h1>
+        <div className="flex gap-2">
+          <Button type="button" size="sm" variant={timer.sound ? "secondary" : "outline"} aria-pressed={timer.sound} onClick={timer.toggleSound}>
+            {timer.sound ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />} Som
+          </Button>
+          <Button type="button" size="sm" variant={timer.vibration ? "secondary" : "outline"} aria-pressed={timer.vibration} onClick={timer.toggleVibration}>
+            <Vibrate aria-hidden /> Vibração
+          </Button>
+        </div>
+      </header>
 
-      <div className="flex items-center justify-center gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() =>
-            aplicar(view.status === "paused" ? interval.resume : interval.pause)
-          }
-        >
-          {view.status === "paused" ? (
-            <Play className="size-4" aria-hidden />
-          ) : (
-            <Pause className="size-4" aria-hidden />
-          )}
-          {view.status === "paused" ? "Retomar" : "Pausar"}
-        </Button>
-        <Button
-          type="button"
-          onClick={() => aplicar((run, now) => interval.advanceManual(run, engineSegments, now))}
-        >
-          <SkipForward className="size-4" aria-hidden />
-          Próximo
-        </Button>
-      </div>
-    </div>
+      {run && segment && phase ? (
+        <>
+          <div className={cn("grid gap-3 rounded-xl border p-5 text-center", phase.panel)}>
+            <p className="text-sm font-bold tracking-widest uppercase" aria-live="polite">
+              {phase.label}{paused && " · Pausado"}
+            </p>
+            {segmentMs > 0 ? (
+              <>
+                <p className="font-mono text-5xl font-bold tabular-nums sm:text-7xl">{formatMs(remaining)}</p>
+                <ProgressBar label="Progresso do segmento" fraction={segmentProgress} color={phase.bar} />
+              </>
+            ) : (
+              <>
+                <p className="font-mono text-4xl font-bold tabular-nums">{segmentLength(segment)}</p>
+                <p className="text-sm">Ao completar a distância, toque em Próximo segmento.</p>
+              </>
+            )}
+          </div>
+
+          <div className="grid gap-4 rounded-xl border bg-card p-4">
+            <ProgressBar label="Progresso do treino" fraction={overallProgress} color="bg-brand" />
+            <dl className="grid grid-cols-3 gap-2 text-center">
+              <div><dt className="text-xs text-muted-foreground">Tempo decorrido</dt><dd className="font-mono tabular-nums">{formatDuration(interval.elapsedSeconds(run, now))}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">{manualSegments ? "Restante (por tempo)" : "Restante"}</dt><dd className="font-mono tabular-nums">{formatMs(totalRemaining)}</dd></div>
+              <div><dt className="text-xs text-muted-foreground">Segmento</dt><dd className="font-mono tabular-nums">{run.index + 1}/{segments.length}</dd></div>
+            </dl>
+            <p className="text-sm"><span className="text-muted-foreground">A seguir: </span>
+              <strong>{next ? `${phases[next.kind].label} · ${segmentLength(next)}` : "Conclusão do treino"}</strong>
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <Button type="button" variant="outline" size="lg" onClick={timer.togglePause}>
+              {paused ? <Play aria-hidden /> : <Pause aria-hidden />} {paused ? "Retomar" : "Pausar"}
+            </Button>
+            <Button type="button" size="lg" onClick={timer.next} disabled={paused}>
+              <SkipForward aria-hidden /> Próximo segmento
+            </Button>
+            <Button type="button" variant="ghost" className="col-span-2" onClick={timer.finish}>
+              <Square aria-hidden /> Encerrar agora
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="grid gap-4 rounded-xl border border-brand/30 bg-card p-5">
+          <p className="text-sm font-semibold text-brand">Tudo pronto para correr?</p>
+          <p className="text-sm text-muted-foreground">
+            {segments.length} segmentos
+            {total > 0 && ` · ${formatDuration(total)} ${manualSegments ? "cronometrados" : "previstos"}`}
+            {plannedDistance > 0 && ` · ${plannedDistance.toLocaleString("pt-BR")} km ${targetDistanceKm ? "de meta" : "planejados"}`}
+          </p>
+          <p className="text-sm">Primeiro segmento: <strong>{phases[segments[0].kind].label} · {segmentLength(segments[0])}</strong></p>
+          <Button type="button" size="lg" onClick={timer.start}><Play aria-hidden /> Iniciar treino</Button>
+        </div>
+      )}
+    </section>
   );
 }

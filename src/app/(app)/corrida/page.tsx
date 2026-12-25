@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, Plus } from "lucide-react";
+import { Plus, Timer } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { formatDateTimeBR, formatDuration, formatPace } from "@/lib/units";
@@ -24,13 +24,20 @@ export default function CorridaPage() {
         </Link>
       </header>
 
-      <Link
-        href="/corrida/treinos"
-        className="flex items-center justify-between rounded-lg border bg-card px-3 py-3 text-sm font-medium"
-      >
-        Treinos intervalados
-        <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
-      </Link>
+      <section className="grid gap-3 rounded-xl border border-brand/30 bg-card p-5">
+        <div className="flex items-center gap-2 text-brand">
+          <Timer className="size-5" aria-hidden />
+          <h2 className="text-lg font-semibold">Corrida intervalada guiada</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Alterne corrida e caminhada com cronômetro, som e vibração. Comece com 3 km:
+          1 minuto correndo e 30 segundos andando.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/corrida/treinos/novo" className={cn(buttonVariants())}>Montar intervalado</Link>
+          <Link href="/corrida/treinos" className={cn(buttonVariants({ variant: "outline" }))}>Meus treinos</Link>
+        </div>
+      </section>
 
       <Suspense fallback={<p className="text-sm text-muted-foreground">Carregando…</p>}>
         <ListaCorridas />

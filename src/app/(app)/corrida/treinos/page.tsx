@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Plus } from "lucide-react";
+import { ArrowLeft, Play, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button";
 import { listWorkouts } from "@/features/workouts/queries";
@@ -45,19 +45,21 @@ async function ListaTreinos() {
   return (
     <ul className="grid gap-2">
       {treinos.map((t) => (
-        <li key={t.id}>
-          <Link
-            href={`/corrida/treinos/${t.id}`}
-            className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-3"
-          >
-            <div className="min-w-0">
-              <p className="truncate text-sm font-medium">{t.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {t.segment_count} {t.segment_count === 1 ? "segmento" : "segmentos"}
-              </p>
-            </div>
-            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          </Link>
+        <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-3 py-3">
+          <div className="min-w-0">
+            <p className="text-sm font-medium">{t.name}</p>
+            <p className="text-xs text-muted-foreground">
+              {t.segment_count} {t.segment_count === 1 ? "segmento" : "segmentos"}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Link href={`/corrida/treinos/${t.id}`} className={cn(buttonVariants({ variant: "outline", size: "sm" }))}>Editar</Link>
+            {t.segment_count > 0 && (
+              <Link href={`/corrida/treinos/${t.id}/executar`} className={cn(buttonVariants({ size: "sm" }))}>
+                <Play aria-hidden /> Executar
+              </Link>
+            )}
+          </div>
         </li>
       ))}
     </ul>

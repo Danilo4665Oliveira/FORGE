@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   advanceManual,
+  elapsedSeconds,
+  finishRun,
   pause,
   reconcile,
   remainingMs,
+  remainingTotalMs,
   resume,
   startRun,
+  totalDurationSeconds,
   type IntervalSegment,
 } from "./interval";
 
@@ -84,5 +88,30 @@ describe("sequenciador de intervalados", () => {
 
   it("workout vazio começa finalizado", () => {
     expect(startRun([], T0).status).toBe("finished");
+  });
+
+  it("exclui pausas e congela o tempo ao encerrar durante outra pausa", () => {
+    const paused = pause(startRun(porTempo, T0), T0 + 20_000);
+    expect(elapsedSeconds(paused, T0 + 40_000)).toBe(20);
+    const resumed = resume(paused, T0 + 40_000);
+    expect(elapsedSeconds(resumed, T0 + 50_000)).toBe(30);
+    const pausedAgain = pause(resumed, T0 + 50_000);
+    expect(elapsedSeconds(finishRun(pausedAgain, porTempo, T0 + 70_000), T0 + 90_000)).toBe(30);
+  });
+
+  it("usa o fim previsto mesmo se o último tique chegar atrasado", () => {
+    const run = reconcile(startRun(porTempo, T0), porTempo, T0 + 250_000);
+    expect(elapsedSeconds(run, T0 + 300_000)).toBe(210);
+    expect(remainingTotalMs(run, porTempo, T0 + 300_000)).toBe(0);
+  });
+
+  it("soma só trechos cronometrados e preserva o restante em pausa", () => {
+    const segments = [{ durationSeconds: 20 }, { durationSeconds: null }, { durationSeconds: 30 }];
+    const run = startRun(segments, T0);
+    expect(totalDurationSeconds(segments)).toBe(50);
+    expect(remainingTotalMs(run, segments, T0 + 10_000)).toBe(40_000);
+    expect(remainingTotalMs(pause(run, T0 + 10_000), segments, T0 + 80_000)).toBe(40_000);
+    expect(remainingTotalMs(run, segments, T0 + 25_000)).toBe(30_000);
+    expect(remainingTotalMs(startRun([], T0), [], T0)).toBe(0);
   });
 });
