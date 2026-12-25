@@ -148,4 +148,9 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  option,
+  optgroup {
+    background-color: var(--card);
+    color: var(--card-foreground);
+  }
 }
