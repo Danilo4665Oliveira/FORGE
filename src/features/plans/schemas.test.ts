@@ -56,7 +56,13 @@ describe("addExerciseSchema", () => {
       const result = addExerciseSchema.safeParse({ ...base, repsMin: "0", [field]: value });
       expect(result.success).toBe(false);
       if (!result.success) expect(result.error.issues[0]?.path).toEqual([field]);
+      if (!result.success) expect(result.error.issues[0]?.message).toBe("Informe um número válido.");
     }
+  });
+
+  it("mostra a mensagem em português para texto que não é um número", () => {
+    const result = addExerciseSchema.safeParse({ ...base, restSeconds: "abc" });
+    expect(result.error?.issues[0]?.message).toBe("Informe um número válido.");
   });
 
   it("aceita zero explícito para repetições e descanso", () => {
