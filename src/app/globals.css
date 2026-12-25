@@ -56,8 +56,7 @@
 /*
  * Paleta FORGE. Tema escuro é o padrão (classe `dark` fixada no <html>).
  * Marca: verde-limão (principal) e laranja (secundário/destaque).
- * Fundo preto e grafite. Valores em oklch.
- * PENDENTE: validação final de contraste WCAG AA antes de congelar a paleta.
+ * Fundo obsidiana e superfícies de grafite.
  */
 :root {
   --background: oklch(1 0 0);
@@ -99,46 +98,42 @@
 }
 
 .dark {
-  /* Preto */
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.97 0 0);
-  /* Grafite */
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.97 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.97 0 0);
-  /* Verde-limão (principal) com texto escuro para contraste */
-  --primary: oklch(0.88 0.2 124);
-  --primary-foreground: oklch(0.2 0.03 124);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.97 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.97 0 0);
+  --background: #0c0d0e;
+  --foreground: #f5f6f3;
+  --card: #181a1d;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: #c4f437;
+  --primary-foreground: #182007;
+  --secondary: #23262a;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #adb2b8;
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 12%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.88 0.2 124);
-  /* Marca */
-  --brand: oklch(0.88 0.2 124);
-  --brand-foreground: oklch(0.2 0.03 124);
-  --brand-accent: oklch(0.72 0.2 48);
-  --brand-accent-foreground: oklch(0.2 0.03 48);
+  --border: #30343a;
+  --input: #666d77;
+  --ring: var(--primary);
+  --brand: var(--primary);
+  --brand-foreground: var(--primary-foreground);
+  --brand-accent: #ff793e;
+  --brand-accent-foreground: #271005;
   /* Gráficos (Recharts): lima, laranja e apoios distinguíveis */
-  --chart-1: oklch(0.88 0.2 124);
-  --chart-2: oklch(0.72 0.2 48);
+  --chart-1: var(--primary);
+  --chart-2: var(--brand-accent);
   --chart-3: oklch(0.65 0.13 220);
   --chart-4: oklch(0.72 0.15 300);
   --chart-5: oklch(0.8 0.15 85);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.97 0 0);
-  --sidebar-primary: oklch(0.88 0.2 124);
-  --sidebar-primary-foreground: oklch(0.2 0.03 124);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.97 0 0);
-  --sidebar-border: oklch(1 0 0 / 12%);
-  --sidebar-ring: oklch(0.88 0.2 124);
+  --sidebar: var(--card);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
 }
 
 @layer base {
