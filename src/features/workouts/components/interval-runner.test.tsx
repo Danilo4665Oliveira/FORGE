@@ -106,6 +106,29 @@ describe("corrida intervalada guiada", () => {
     expect(localStorage.getItem(storageKey)).toBeNull();
   });
 
+  it.each(["pointerdown", "keydown"])("desbloqueia o áudio com o primeiro %s após recarregar", async (gesture) => {
+    const runner = <IntervalRunner workoutId={workoutId} segments={segments} />;
+    const initial = render(runner);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" })));
+    initial.unmount();
+    vi.mocked(unlockAudio).mockClear();
+
+    const restored = render(runner);
+    expect(unlockAudio).not.toHaveBeenCalled();
+    restored.unmount();
+    fireEvent(window, new Event(gesture));
+    expect(unlockAudio).not.toHaveBeenCalled();
+
+    render(runner);
+    fireEvent(window, new Event(gesture));
+    fireEvent.pointerDown(window);
+    fireEvent.keyDown(window);
+    expect(unlockAudio).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole("button", { name: "Próximo segmento" }));
+    expect(unlockAudio).toHaveBeenCalledTimes(2);
+  });
+
   it("ignora um estado inválido e não inicia um treino vazio", () => {
     localStorage.setItem(storageKey, "{");
     const { unmount } = render(<IntervalRunner workoutId={workoutId} segments={segments} />);

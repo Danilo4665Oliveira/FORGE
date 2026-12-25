@@ -101,6 +101,7 @@ export function useGuidedInterval(workoutId: string, segments: RunningWorkoutSeg
   const [sound, setSound] = useState(true);
   const [vibration, setVibration] = useState(true);
   const hydratedKey = useRef<string | null>(null);
+  const needsAudioGesture = useRef(false);
   const countdown = useRef<{ index: number; second: number } | null>(null);
 
   useWakeLock(snapshot.run?.status === "running");
@@ -123,12 +124,33 @@ export function useGuidedInterval(workoutId: string, segments: RunningWorkoutSeg
     const saved = readRun(key, signature, engineSegments.length);
     if (saved) {
       const run = interval.reconcile(saved, engineSegments, now);
+      needsAudioGesture.current = run.status === "running";
       if (run !== saved) writeRun(key, signature, run);
       store.setState({ ready: true, run, now });
     } else {
+      needsAudioGesture.current = false;
       store.setState({ ready: true, run: null, now });
     }
   }, [key, signature, engineSegments, store]);
+
+  useEffect(() => {
+    if (!sound || snapshot.run?.status !== "running" || !needsAudioGesture.current) return;
+
+    function cleanup() {
+      window.removeEventListener("pointerdown", unlock, true);
+      window.removeEventListener("keydown", unlock, true);
+    }
+
+    function unlock() {
+      needsAudioGesture.current = false;
+      cleanup();
+      void unlockAudio();
+    }
+
+    window.addEventListener("pointerdown", unlock, true);
+    window.addEventListener("keydown", unlock, true);
+    return cleanup;
+  }, [sound, snapshot.run?.status]);
 
   const update = useCallback((before: interval.IntervalRun, run: interval.IntervalRun, now: number) => {
     commit(run, now);
@@ -211,8 +233,14 @@ export function useGuidedInterval(workoutId: string, segments: RunningWorkoutSeg
       if (sound) void unlockAudio();
       changeRun((run, now) => run.status === "paused" ? interval.resume(run, now) : interval.pause(run, now));
     },
-    next: () => changeRun((run, now) => interval.advanceManual(run, engineSegments, now)),
-    finish: () => changeRun((run, now) => interval.finishRun(run, engineSegments, now)),
+    next: () => {
+      if (sound) void unlockAudio();
+      changeRun((run, now) => interval.advanceManual(run, engineSegments, now));
+    },
+    finish: () => {
+      if (sound) void unlockAudio();
+      changeRun((run, now) => interval.finishRun(run, engineSegments, now));
+    },
     clearSavedRun: () => writeRun(key, signature, null),
     restoreSavedRun: () => writeRun(key, signature, store.getState().run),
     reset() {
