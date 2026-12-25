@@ -197,6 +197,7 @@ export function useGuidedInterval(workoutId: string, segments: RunningWorkoutSeg
 
   return {
     ...snapshot,
+    startedAt: snapshot.run?.startedAt,
     engineSegments,
     sound,
     vibration,

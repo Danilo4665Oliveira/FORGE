@@ -50,7 +50,7 @@ export function IntervalRunner({
   segments: RunningWorkoutSegment[];
 }) {
   const timer = useGuidedInterval(workoutId, segments);
-  const { ready, run, now, engineSegments } = timer;
+  const { ready, run, now, startedAt, engineSegments } = timer;
   const manualSegments = segments.some((s) => s.duration_seconds == null);
   const plannedDistance = targetDistanceKm ?? segments.reduce((sum, s) => sum + (s.distance_km ?? 0), 0);
   const defaultDistance = plannedDistance > 0 ? String(Number(plannedDistance.toFixed(3))) : "";
@@ -92,7 +92,8 @@ export function IntervalRunner({
             }
             startSaving(async () => {
               timer.clearSavedRun();
-              const result = await salvarCorridaIntervalada(workoutId, km, elapsed);
+              const startedAtIso = startedAt == null ? undefined : new Date(startedAt).toISOString();
+              const result = await salvarCorridaIntervalada(workoutId, km, elapsed, startedAtIso);
               if (result && !result.ok) {
                 timer.restoreSavedRun();
                 toast.error(result.message);

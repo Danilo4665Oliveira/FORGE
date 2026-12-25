@@ -144,16 +144,19 @@ export async function salvarCorridaIntervalada(
   workoutId: string,
   distanceKm: number,
   durationSeconds: number,
+  startedAtIso?: string,
 ): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!(distanceKm > 0) || !(durationSeconds > 0)) {
     return { ok: false, message: "Distância e duração devem ser maiores que zero." };
   }
+  const parsedStart = typeof startedAtIso === "string" ? Date.parse(startedAtIso) : NaN;
+  const startedAt = Number.isFinite(parsedStart) ? parsedStart : Date.now() - durationSeconds * 1000;
   const supabase = await createClient();
   const { error } = await supabase.from("running_activities").insert({
     user_id: user.id,
     running_workout_id: workoutId,
-    started_at: new Date(Date.now() - durationSeconds * 1000).toISOString(),
+    started_at: new Date(startedAt).toISOString(),
     distance_km: distanceKm,
     duration_seconds: Math.round(durationSeconds),
     source: "interval",

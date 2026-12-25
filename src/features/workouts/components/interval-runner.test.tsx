@@ -73,7 +73,7 @@ describe("corrida intervalada guiada", () => {
   });
 
   it("restaura um treino pausado sem contar o tempo fora da página", async () => {
-    const runner = <IntervalRunner workoutId={workoutId} segments={segments} />;
+    const runner = <IntervalRunner workoutId={workoutId} segments={segments} targetDistanceKm={3} />;
     const { unmount } = render(runner);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" })));
     act(() => vi.advanceTimersByTime(1000));
@@ -86,6 +86,8 @@ describe("corrida intervalada guiada", () => {
     fireEvent.click(screen.getByRole("button", { name: "Encerrar agora" }));
     expect(screen.getByText("0:01")).toBeInTheDocument();
     expect(localStorage.getItem(storageKey)).not.toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Salvar como corrida" })));
+    expect(salvarCorridaIntervalada).toHaveBeenCalledWith(workoutId, 3, 1, new Date(1_000_000).toISOString());
   });
 
   it("mantém o resumo após erro de salvamento e limpa ao salvar", async () => {
