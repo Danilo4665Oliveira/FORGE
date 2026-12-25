@@ -26,7 +26,7 @@ export async function getSession(id: string): Promise<SessionWithExercises | nul
 
   const { data: session, error: sErr } = await supabase
     .from("strength_sessions")
-    .select("*")
+    .select("*, plan:workout_plans(name, day_of_week)")
     .eq("id", id)
     .single();
   if (sErr) {
@@ -46,5 +46,5 @@ export async function getSession(id: string): Promise<SessionWithExercises | nul
     sets: [...(se.sets ?? [])].sort((a, b) => a.set_number - b.set_number),
   }));
 
-  return { ...(session as StrengthSession), exercises };
+  return { ...(session as Omit<SessionWithExercises, "exercises">), exercises };
 }

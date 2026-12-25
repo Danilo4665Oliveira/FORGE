@@ -1,5 +1,12 @@
 import { z } from "zod";
 
+export const dayOfWeekSchema = z
+  .union([z.number(), z.string().regex(/^[0-6]$/).transform(Number)])
+  .pipe(z.number().int().min(0).max(6))
+  .nullish()
+  .or(z.literal(""))
+  .transform((day) => day === "" ? null : day ?? null);
+
 export const planFormSchema = z.object({
   nome: z
     .string()
@@ -7,11 +14,11 @@ export const planFormSchema = z.object({
     .min(1, "Informe o nome da ficha.")
     .max(120, "O nome deve ter no máximo 120 caracteres."),
   notes: z.string().trim().max(1000).nullish(),
+  dayOfWeek: dayOfWeekSchema,
 });
 
-export const addExerciseSchema = z
+export const exerciseTargetsSchema = z
   .object({
-    exerciseId: z.string().uuid("Selecione um exercício."),
     targetSets: z.coerce.number().int().min(1, "Mínimo 1 série.").max(20),
     repsMin: z.coerce.number().int().min(0).max(100),
     repsMax: z.coerce.number().int().min(0).max(100),
@@ -22,7 +29,12 @@ export const addExerciseSchema = z
     path: ["repsMax"],
   });
 
+export const addExerciseSchema = exerciseTargetsSchema.safeExtend({
+  exerciseId: z.string().uuid("Selecione um exercício."),
+});
+
 export type PlanFormInput = z.infer<typeof planFormSchema>;
+export type PlanFormValues = z.input<typeof planFormSchema>;
 export type AddExerciseInput = z.infer<typeof addExerciseSchema>;
 // Valores do formulário antes da coerção (campos numéricos entram como texto).
 export type AddExerciseFormValues = z.input<typeof addExerciseSchema>;

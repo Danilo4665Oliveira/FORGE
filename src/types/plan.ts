@@ -5,6 +5,7 @@ export type WorkoutPlan = {
   user_id: string;
   name: string;
   notes: string | null;
+  day_of_week: number | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;

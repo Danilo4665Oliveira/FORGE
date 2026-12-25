@@ -8,6 +8,18 @@ describe("planFormSchema", () => {
   it("aceita nome e observações", () => {
     expect(planFormSchema.safeParse({ nome: "Treino A", notes: "" }).success).toBe(true);
   });
+
+  it.each([undefined, null, ""])("trata o dia vazio (%s) como sem dia definido", (dayOfWeek) => {
+    expect(planFormSchema.parse({ nome: "Treino A", dayOfWeek }).dayOfWeek).toBeNull();
+  });
+
+  it.each([["0", 0], ["6", 6], [2, 2]])("aceita o dia %s", (dayOfWeek, expected) => {
+    expect(planFormSchema.parse({ nome: "Treino A", dayOfWeek }).dayOfWeek).toBe(expected);
+  });
+
+  it.each([-1, 7, 1.5, "domingo", " ", false, ["1"]])("rejeita o dia inválido %s", (dayOfWeek) => {
+    expect(planFormSchema.safeParse({ nome: "Treino A", dayOfWeek }).success).toBe(false);
+  });
 });
 
 describe("addExerciseSchema", () => {

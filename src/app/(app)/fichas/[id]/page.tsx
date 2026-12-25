@@ -3,13 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getPlan } from "@/features/plans/queries";
 import { listExercises } from "@/features/exercises/queries";
-import { adicionarExercicio, editarFicha } from "@/features/plans/actions";
+import { adicionarExercicio, atualizarExercicioDaFicha, editarFicha } from "@/features/plans/actions";
+import { formatPlanPrescription } from "@/features/plans/schedule";
 import { PlanForm } from "@/features/plans/components/plan-form";
 import { AddExerciseForm } from "@/features/plans/components/add-exercise-form";
 import { RemoveItemButton } from "@/features/plans/components/remove-item-button";
+import { ReorderItemButtons } from "@/features/plans/components/reorder-item-buttons";
 import { DeletePlanButton } from "@/features/plans/components/delete-plan-button";
+import { iniciarSessao } from "@/features/sessions/actions";
 
 export const metadata: Metadata = { title: "Ficha" };
 
@@ -38,10 +42,16 @@ async function ConteudoFicha({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="grid gap-8">
       <section className="grid gap-3">
-        <h1 className="text-xl font-semibold">Editar ficha</h1>
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-xl font-semibold">Editar ficha</h1>
+          <form action={iniciarSessao}>
+            <input type="hidden" name="planId" value={id} />
+            <Button type="submit" size="sm">Iniciar treino</Button>
+          </form>
+        </header>
         <PlanForm
           action={editar}
-          defaultValues={{ nome: plan.name, notes: plan.notes ?? "" }}
+          defaultValues={{ nome: plan.name, notes: plan.notes, dayOfWeek: plan.day_of_week }}
           submitLabel="Salvar"
         />
       </section>
@@ -52,21 +62,38 @@ async function ConteudoFicha({ params }: { params: Promise<{ id: string }> }) {
           <p className="text-sm text-muted-foreground">Nenhum exercício ainda.</p>
         ) : (
           <ul className="grid gap-2">
-            {plan.exercises.map((item) => (
+            {plan.exercises.map((item, index) => (
               <li
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-lg border bg-card px-3 py-2"
+                className="grid gap-2 rounded-lg border bg-card px-3 py-2"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {item.exercise?.name ?? "Exercício"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.target_sets}x {item.target_reps_min}–{item.target_reps_max} reps ·{" "}
-                    {item.rest_seconds}s descanso
-                  </p>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{item.exercise?.name ?? "Exercício"}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {formatPlanPrescription(item.target_sets, item.target_reps_min, item.target_reps_max, item.rest_seconds)}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    <ReorderItemButtons planId={id} itemId={item.id} first={index === 0} last={index === plan.exercises.length - 1} />
+                    <RemoveItemButton planId={id} itemId={item.id} />
+                  </div>
                 </div>
-                <RemoveItemButton planId={id} itemId={item.id} />
+                <details>
+                  <summary className="cursor-pointer text-xs text-primary">Editar metas</summary>
+                  <div className="pt-3">
+                    <AddExerciseForm
+                      action={atualizarExercicioDaFicha.bind(null, id, item.id)}
+                      prescription={{
+                        exerciseId: item.exercise_id,
+                        targetSets: item.target_sets,
+                        repsMin: item.target_reps_min,
+                        repsMax: item.target_reps_max,
+                        restSeconds: item.rest_seconds,
+                      }}
+                    />
+                  </div>
+                </details>
               </li>
             ))}
           </ul>

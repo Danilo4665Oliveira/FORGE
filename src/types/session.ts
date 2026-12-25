@@ -17,6 +17,10 @@ export type SessionExercise = {
   session_id: string;
   exercise_id: string;
   position: number;
+  target_sets: number | null;
+  target_reps_min: number | null;
+  target_reps_max: number | null;
+  rest_seconds: number | null;
   created_at: string;
 };
 
@@ -38,5 +42,6 @@ export type SessionExerciseWithData = SessionExercise & {
 };
 
 export type SessionWithExercises = StrengthSession & {
+  plan?: { name: string; day_of_week: number | null } | null;
   exercises: SessionExerciseWithData[];
 };
