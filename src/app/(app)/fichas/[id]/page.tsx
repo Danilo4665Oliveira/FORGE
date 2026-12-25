@@ -3,17 +3,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { getPlan } from "@/features/plans/queries";
 import { listExercises } from "@/features/exercises/queries";
 import { adicionarExercicio, atualizarExercicioDaFicha, editarFicha } from "@/features/plans/actions";
 import { formatPlanPrescription } from "@/features/plans/schedule";
 import { PlanForm } from "@/features/plans/components/plan-form";
+import { ActiveSessionBanner, StartPlanForm } from "@/features/plans/components/plan-session-controls";
 import { AddExerciseForm } from "@/features/plans/components/add-exercise-form";
 import { RemoveItemButton } from "@/features/plans/components/remove-item-button";
 import { ReorderItemButtons } from "@/features/plans/components/reorder-item-buttons";
 import { DeletePlanButton } from "@/features/plans/components/delete-plan-button";
-import { iniciarSessao } from "@/features/sessions/actions";
+import { getActiveSession } from "@/features/sessions/queries";
 
 export const metadata: Metadata = { title: "Ficha" };
 
@@ -33,7 +33,9 @@ export default function FichaPage({ params }: { params: Promise<{ id: string }> 
 
 async function ConteudoFicha({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [plan, exercicios] = await Promise.all([getPlan(id), listExercises()]);
+  const [plan, exercicios, activeSession] = await Promise.all([
+    getPlan(id), listExercises(), getActiveSession(),
+  ]);
   if (!plan) notFound();
 
   const editar = editarFicha.bind(null, id);
@@ -44,11 +46,9 @@ async function ConteudoFicha({ params }: { params: Promise<{ id: string }> }) {
       <section className="grid gap-3">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-semibold">Editar ficha</h1>
-          <form action={iniciarSessao}>
-            <input type="hidden" name="planId" value={id} />
-            <Button type="submit" size="sm">Iniciar treino</Button>
-          </form>
+          <StartPlanForm planId={id} hasActiveSession={!!activeSession} label="Iniciar treino" />
         </header>
+        <ActiveSessionBanner sessionId={activeSession?.id ?? null} />
         <PlanForm
           action={editar}
           defaultValues={{ nome: plan.name, notes: plan.notes, dayOfWeek: plan.day_of_week }}

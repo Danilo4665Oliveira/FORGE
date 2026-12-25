@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { ApplyTemplateButton } from "@/features/plans/components/apply-template-button";
+import { ActiveSessionBanner, StartPlanForm } from "@/features/plans/components/plan-session-controls";
 import { listPlans, type PlanSummary } from "@/features/plans/queries";
 import { getTodayDayOfWeek, groupPlansByWeekday, WEEKDAY_LABELS, WEEKDAY_SHORT_LABELS, WEEKDAYS_ORDER } from "@/features/plans/schedule";
 import { WEEKLY_TEMPLATES } from "@/features/plans/templates";
-import { iniciarSessao } from "@/features/sessions/actions";
+import { getActiveSession } from "@/features/sessions/queries";
 
 export const metadata: Metadata = { title: "Fichas" };
 
@@ -34,11 +35,13 @@ export default function FichasPage() {
 }
 
 async function ListaFichas() {
-  const { byDay, unscheduled } = groupPlansByWeekday(await listPlans());
+  const [plans, activeSession] = await Promise.all([listPlans(), getActiveSession()]);
+  const { byDay, unscheduled } = groupPlansByWeekday(plans);
   const today = getTodayDayOfWeek();
 
   return (
     <>
+      <ActiveSessionBanner sessionId={activeSession?.id ?? null} />
       <section className="grid gap-3">
         <h2 className="text-base font-semibold">Sua semana</h2>
         {WEEKDAYS_ORDER.map((day) => (
@@ -54,7 +57,7 @@ async function ListaFichas() {
                 </Link>
               )}
             </div>
-            {byDay[day].length > 0 && <PlanList plans={byDay[day]} />}
+            {byDay[day].length > 0 && <PlanList plans={byDay[day]} hasActiveSession={!!activeSession} />}
           </div>
         ))}
       </section>
@@ -62,7 +65,7 @@ async function ListaFichas() {
       {unscheduled.length > 0 && (
         <section className="grid gap-2">
           <h2 className="text-base font-semibold">Sem dia definido</h2>
-          <PlanList plans={unscheduled} />
+          <PlanList plans={unscheduled} hasActiveSession={!!activeSession} />
         </section>
       )}
 
@@ -86,7 +89,7 @@ async function ListaFichas() {
   );
 }
 
-function PlanList({ plans }: { plans: PlanSummary[] }) {
+function PlanList({ plans, hasActiveSession }: { plans: PlanSummary[]; hasActiveSession: boolean }) {
   return (
     <ul className="grid gap-2">
       {plans.map((plan) => (
@@ -101,10 +104,7 @@ function PlanList({ plans }: { plans: PlanSummary[] }) {
             <Link href={`/fichas/${plan.id}`} className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}>
               Editar
             </Link>
-            <form action={iniciarSessao}>
-              <input type="hidden" name="planId" value={plan.id} />
-              <Button type="submit" size="sm">Iniciar</Button>
-            </form>
+            <StartPlanForm planId={plan.id} hasActiveSession={hasActiveSession} label="Iniciar" />
           </div>
         </li>
       ))}

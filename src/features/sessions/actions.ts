@@ -8,6 +8,12 @@ import { logSetSchema } from "./schemas";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
+function revalidateActiveSessionPages() {
+  revalidatePath("/musculacao");
+  revalidatePath("/fichas");
+  revalidatePath("/fichas/[id]", "page");
+}
+
 // Inicia uma sessão (em branco ou a partir de uma ficha). Se já houver
 // uma sessão ativa, vai para ela. Chamada como action de <form>.
 export async function iniciarSessao(formData: FormData): Promise<void> {
@@ -53,7 +59,7 @@ export async function iniciarSessao(formData: FormData): Promise<void> {
     }
   }
 
-  revalidatePath("/musculacao");
+  revalidateActiveSessionPages();
   redirect(`/musculacao/sessao/${session.id}`);
 }
 
@@ -157,6 +163,6 @@ export async function finalizarSessao(sessionId: string): Promise<ActionResult> 
     .update({ finished_at: new Date().toISOString() })
     .eq("id", sessionId);
   if (error) return { ok: false, message: "Não foi possível finalizar a sessão." };
-  revalidatePath("/musculacao");
+  revalidateActiveSessionPages();
   redirect("/musculacao");
 }
