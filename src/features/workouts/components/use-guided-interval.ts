@@ -18,14 +18,14 @@ const phaseCue: Record<SegmentKind, CueKind> = {
 const storedRun = z.object({
   signature: z.string(),
   run: z.object({
-    status: z.enum(["running", "paused"]),
+    status: z.enum(["running", "paused", "finished"]),
     index: z.number().int().nonnegative(),
     segmentEndsAt: z.number().nullable(),
     pausedRemainingMs: z.number().nonnegative().nullable(),
     startedAt: z.number(),
     pausedTotalMs: z.number().nonnegative(),
     pausedAt: z.number().nullable(),
-    finishedAt: z.null(),
+    finishedAt: z.number().nullable(),
   }),
 });
 
@@ -34,8 +34,11 @@ type Snapshot = { ready: boolean; run: interval.IntervalRun | null; now: number 
 function readRun(key: string, signature: string, count: number): interval.IntervalRun | null {
   try {
     const entry = storedRun.safeParse(JSON.parse(window.localStorage.getItem(key) ?? "null"));
-    if (entry.success && entry.data.signature === signature && entry.data.run.index < count) {
-      return entry.data.run;
+    if (entry.success && entry.data.signature === signature) {
+      const { run } = entry.data;
+      if (run.status === "finished" ? run.index === count && run.finishedAt != null : run.index < count && run.finishedAt == null) {
+        return run;
+      }
     }
   } catch {
     // O treino continua se o navegador bloquear o armazenamento.
@@ -45,7 +48,7 @@ function readRun(key: string, signature: string, count: number): interval.Interv
 
 function writeRun(key: string, signature: string, run: interval.IntervalRun | null) {
   try {
-    if (run && run.status !== "finished") {
+    if (run) {
       window.localStorage.setItem(key, JSON.stringify({ signature, run }));
     } else {
       window.localStorage.removeItem(key);
@@ -209,6 +212,8 @@ export function useGuidedInterval(workoutId: string, segments: RunningWorkoutSeg
     },
     next: () => changeRun((run, now) => interval.advanceManual(run, engineSegments, now)),
     finish: () => changeRun((run, now) => interval.finishRun(run, engineSegments, now)),
+    clearSavedRun: () => writeRun(key, signature, null),
+    restoreSavedRun: () => writeRun(key, signature, store.getState().run),
     reset() {
       countdown.current = null;
       commit(null, Date.now());

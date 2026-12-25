@@ -91,8 +91,12 @@ export function IntervalRunner({
               return;
             }
             startSaving(async () => {
+              timer.clearSavedRun();
               const result = await salvarCorridaIntervalada(workoutId, km, elapsed);
-              if (result && !result.ok) toast.error(result.message);
+              if (result && !result.ok) {
+                timer.restoreSavedRun();
+                toast.error(result.message);
+              }
             });
           }}
         >

@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playCue, unlockAudio, vibrateCue } from "@/features/timers/cues";
 import type { RunningWorkoutSegment } from "@/types/workout";
+import { salvarCorridaIntervalada } from "../actions";
 import { IntervalRunner } from "./interval-runner";
 
 vi.mock("../actions", () => ({ salvarCorridaIntervalada: vi.fn() }));
@@ -39,7 +40,8 @@ afterEach(() => {
 
 describe("corrida intervalada guiada", () => {
   it("aguarda o início, sinaliza a contagem e as fases, e prepara o resumo", async () => {
-    render(<IntervalRunner workoutId={workoutId} segments={segments} targetDistanceKm={3} />);
+    const runner = <IntervalRunner workoutId={workoutId} segments={segments} targetDistanceKm={3} />;
+    const { unmount } = render(runner);
     expect(screen.getByText(/2 segmentos · 0:10 previstos · 3 km de meta/)).toBeInTheDocument();
     expect(localStorage.getItem(storageKey)).toBeNull();
 
@@ -59,6 +61,14 @@ describe("corrida intervalada guiada", () => {
     expect(screen.getByText("Treino concluído!")).toBeInTheDocument();
     expect(playCue).toHaveBeenCalledWith("finish");
     expect(screen.getByLabelText("Distância total (km)")).toHaveValue(3);
+    expect(localStorage.getItem(storageKey)).not.toBeNull();
+
+    unmount();
+    vi.setSystemTime(1_100_000);
+    render(runner);
+    expect(screen.getByText("Treino concluído!")).toBeInTheDocument();
+    expect(screen.getByText("0:10")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Voltar ao início" }));
     expect(localStorage.getItem(storageKey)).toBeNull();
   });
 
@@ -75,6 +85,22 @@ describe("corrida intervalada guiada", () => {
     expect(screen.getByRole("button", { name: "Retomar" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Encerrar agora" }));
     expect(screen.getByText("0:01")).toBeInTheDocument();
+    expect(localStorage.getItem(storageKey)).not.toBeNull();
+  });
+
+  it("mantém o resumo após erro de salvamento e limpa ao salvar", async () => {
+    vi.mocked(salvarCorridaIntervalada)
+      .mockResolvedValueOnce({ ok: false, message: "Erro ao salvar" })
+      .mockResolvedValueOnce({ ok: true });
+    render(<IntervalRunner workoutId={workoutId} segments={segments} targetDistanceKm={3} />);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Iniciar treino" })));
+    act(() => vi.advanceTimersByTime(1000));
+    fireEvent.click(screen.getByRole("button", { name: "Encerrar agora" }));
+
+    const save = screen.getByRole("button", { name: "Salvar como corrida" });
+    await act(async () => fireEvent.click(save));
+    expect(localStorage.getItem(storageKey)).not.toBeNull();
+    await act(async () => fireEvent.click(save));
     expect(localStorage.getItem(storageKey)).toBeNull();
   });
 
