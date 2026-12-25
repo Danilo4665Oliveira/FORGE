@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getWorkout } from "@/features/workouts/queries";
+import { extractTargetDistanceKm } from "@/features/workouts/builder";
 import { IntervalRunner } from "@/features/workouts/components/interval-runner";
 
 export const metadata: Metadata = { title: "Executar treino" };
@@ -37,7 +38,13 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           Este treino não tem segmentos. Adicione antes de executar.
         </p>
       ) : (
-        <IntervalRunner workoutId={id} segments={treino.segments} />
+        <IntervalRunner
+          key={id}
+          workoutId={id}
+          workoutName={treino.name}
+          targetDistanceKm={extractTargetDistanceKm(treino.notes)}
+          segments={treino.segments}
+        />
       )}
     </>
   );
