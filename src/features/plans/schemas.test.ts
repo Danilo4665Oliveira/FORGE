@@ -50,4 +50,17 @@ describe("addExerciseSchema", () => {
   it("exige ao menos 1 série", () => {
     expect(addExerciseSchema.safeParse({ ...base, targetSets: "0" }).success).toBe(false);
   });
+
+  it.each(["targetSets", "repsMin", "repsMax", "restSeconds"])("rejeita %s vazio ou ausente", (field) => {
+    for (const value of ["", " ", null, undefined]) {
+      const result = addExerciseSchema.safeParse({ ...base, repsMin: "0", [field]: value });
+      expect(result.success).toBe(false);
+      if (!result.success) expect(result.error.issues[0]?.path).toEqual([field]);
+    }
+  });
+
+  it("aceita zero explícito para repetições e descanso", () => {
+    expect(addExerciseSchema.parse({ ...base, repsMin: "0", repsMax: "0", restSeconds: "0" }))
+      .toMatchObject({ repsMin: 0, repsMax: 0, restSeconds: 0 });
+  });
 });
