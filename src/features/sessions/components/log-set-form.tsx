@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useId, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -8,21 +8,30 @@ import { Input } from "@/components/ui/input";
 import { useRestStore } from "@/features/timers/rest-store";
 import type { ActionResult } from "../actions";
 
-const DESCANSO_PADRAO_S = 90;
-
 type Campos = { weightKg: string; reps: string };
 
 export function LogSetForm({
   action,
   exerciseName,
+  restSeconds,
+  defaultWeightKg,
+  defaultReps,
 }: {
   action: (prev: ActionResult | null, formData: FormData) => Promise<ActionResult>;
   exerciseName: string;
+  restSeconds: number;
+  defaultWeightKg: number | null;
+  defaultReps: number | null;
 }) {
+  const id = useId();
   const [pending, startTransition] = useTransition();
   const startRest = useRestStore((s) => s.startRest);
+  const clearRest = useRestStore((s) => s.clear);
   const { register, handleSubmit, reset } = useForm<Campos>({
-    defaultValues: { weightKg: "", reps: "" },
+    defaultValues: {
+      weightKg: defaultWeightKg?.toString() ?? "",
+      reps: defaultReps?.toString() ?? "",
+    },
   });
 
   function onSubmit(values: Campos) {
@@ -36,32 +45,33 @@ export function LogSetForm({
         return;
       }
       // Inicia o descanso (cronômetro baseado em timestamp).
-      startRest(DESCANSO_PADRAO_S, exerciseName);
-      reset({ weightKg: values.weightKg, reps: "" });
+      if (restSeconds > 0) startRest(restSeconds, exerciseName);
+      else clearRest();
+      reset(values);
     });
   }
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex items-end gap-2">
       <div className="grid flex-1 gap-1">
-        <label htmlFor={`peso-${exerciseName}`} className="text-xs text-muted-foreground">
+        <label htmlFor={`peso-${id}`} className="text-xs text-muted-foreground">
           Carga (kg)
         </label>
         <Input
-          id={`peso-${exerciseName}`}
+          id={`peso-${id}`}
           type="number"
           inputMode="decimal"
-          step="0.5"
+          step="any"
           placeholder="—"
           {...register("weightKg")}
         />
       </div>
       <div className="grid flex-1 gap-1">
-        <label htmlFor={`reps-${exerciseName}`} className="text-xs text-muted-foreground">
+        <label htmlFor={`reps-${id}`} className="text-xs text-muted-foreground">
           Reps
         </label>
         <Input
-          id={`reps-${exerciseName}`}
+          id={`reps-${id}`}
           type="number"
           inputMode="numeric"
           required

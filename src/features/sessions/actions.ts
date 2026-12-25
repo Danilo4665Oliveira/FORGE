@@ -8,6 +8,12 @@ import { logSetSchema } from "./schemas";
 
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
+function revalidateActiveSessionPages() {
+  revalidatePath("/musculacao");
+  revalidatePath("/fichas");
+  revalidatePath("/fichas/[id]", "page");
+}
+
 // Inicia uma sessão (em branco ou a partir de uma ficha). Se já houver
 // uma sessão ativa, vai para ela. Chamada como action de <form>.
 export async function iniciarSessao(formData: FormData): Promise<void> {
@@ -22,6 +28,15 @@ export async function iniciarSessao(formData: FormData): Promise<void> {
     .maybeSingle();
   if (ativa) redirect(`/musculacao/sessao/${ativa.id}`);
 
+  const { data: planItems, error: planError } = planId
+    ? await supabase
+      .from("workout_plan_exercises")
+      .select("exercise_id, position, target_sets, target_reps_min, target_reps_max, rest_seconds")
+      .eq("plan_id", planId)
+      .order("position", { ascending: true })
+    : { data: null, error: null };
+  if (planError) redirect("/musculacao");
+
   const { data: session, error } = await supabase
     .from("strength_sessions")
     .insert({ user_id: user.id, plan_id: planId })
@@ -29,24 +44,22 @@ export async function iniciarSessao(formData: FormData): Promise<void> {
     .single();
   if (error || !session) redirect("/musculacao");
 
-  if (planId) {
-    const { data: planItems } = await supabase
-      .from("workout_plan_exercises")
-      .select("exercise_id, position")
-      .eq("plan_id", planId)
-      .order("position", { ascending: true });
-    if (planItems && planItems.length > 0) {
-      const rows = planItems.map((it, idx) => ({
+  if (planItems?.length) {
+    const { error: itemsError } = await supabase.from("session_exercises").insert(
+      planItems.map((item, position) => ({
+        ...item,
         user_id: user.id,
         session_id: session.id,
-        exercise_id: it.exercise_id as string,
-        position: idx,
-      }));
-      await supabase.from("session_exercises").insert(rows);
+        position,
+      })),
+    );
+    if (itemsError) {
+      await supabase.from("strength_sessions").delete().eq("id", session.id);
+      redirect("/musculacao");
     }
   }
 
-  revalidatePath("/musculacao");
+  revalidateActiveSessionPages();
   redirect(`/musculacao/sessao/${session.id}`);
 }
 
@@ -150,6 +163,6 @@ export async function finalizarSessao(sessionId: string): Promise<ActionResult> 
     .update({ finished_at: new Date().toISOString() })
     .eq("id", sessionId);
   if (error) return { ok: false, message: "Não foi possível finalizar a sessão." };
-  revalidatePath("/musculacao");
+  revalidateActiveSessionPages();
   redirect("/musculacao");
 }
