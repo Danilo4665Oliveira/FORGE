@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BarChart3, ChevronRight, Dumbbell, Footprints, History } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth/dal";
 import { cn } from "@/lib/utils";
 
@@ -64,12 +65,15 @@ export default function InicioPage() {
                   <p className="text-sm text-muted-foreground">{description}</p>
                 </div>
               </div>
-              <ul className="divide-y divide-border px-2 py-1">
+              <ul className="grid gap-2 p-3">
                 {actions.map(({ href, label }) => (
                   <li key={href}>
                     <Link
                       href={href}
-                      className="flex min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                      className={cn(
+                        buttonVariants({ variant: "outline" }),
+                        "h-auto min-h-11 w-full justify-between gap-2 rounded-xl px-3 py-2 text-left whitespace-normal",
+                      )}
                     >
                       {label}
                       <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -89,7 +93,10 @@ export default function InicioPage() {
             <Link
               key={href}
               href={href}
-              className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "h-auto w-full justify-start gap-3 rounded-xl p-3 text-left whitespace-normal",
+              )}
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-background">
                 <Icon className="size-4 text-primary" aria-hidden />
